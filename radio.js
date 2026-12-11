@@ -107,8 +107,8 @@ class WavexLink {
     this.file = p.catch(() => null);
     return p;
   }
-  async json(chemin) {
-    const t = await this.get(chemin);
+  async json(chemin, delai) {
+    const t = await this.get(chemin, delai);
     if (t === null) { if (this.ipUp && ++this.echecs >= 3) { this.log('la radio ne répond plus'); this.raz(); } return null; }
     this.echecs = 0;
     try { return JSON.parse(t); } catch (e) { return null; }
@@ -118,7 +118,7 @@ class WavexLink {
       let port; do port = 40000 + Math.floor(Math.random() * 20000); while (this.conns.has(port));
       const iss = Math.floor(Math.random() * 4294967296);
       const c = { port, iss, una: iss, nxt: (iss + 1) >>> 0, rcv: 0, etat: 'SYN', vol: null, finEnvoye: false, finRecu: false,
-        t: Date.now(), essais: 0, lu: [], ok, fin: Date.now() + delai,
+        t: Date.now(), essais: 0, essaisMax: Math.max(8, delai / 1000), lu: [], ok, fin: Date.now() + delai,
         req: [...('GET ' + chemin + ' HTTP/1.0\r\nHost: 10.73.0.1\r\n\r\n')].map(x => x.charCodeAt(0)) };
       this.conns.set(port, c);
       this.tcp(c, c.iss, 0x02, null, true);
@@ -161,7 +161,7 @@ class WavexLink {
     for (const c of [...this.conns.values()]) {
       if (c.ok && t > c.fin) { this.fin(c, null); continue; }
       if (t - c.t < 1000) continue;
-      if (++c.essais > 8) { this.fin(c, null); continue; }
+      if (++c.essais > c.essaisMax) { this.fin(c, null); continue; }
       c.t = t;
       if (c.etat === 'SYN') this.tcp(c, c.iss, 0x02, null, true);
       else if (c.vol) this.tcp(c, c.una, 0x18, c.vol);

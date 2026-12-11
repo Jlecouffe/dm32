@@ -264,7 +264,7 @@ async function lisLesZones() {
 }
 function dessineZones() {
   $('zl').innerHTML = (zones || []).map((z, k) => '<button data-z="' + k + '" class="' + (k === zoneVue ? 'on' : z.n ? '' : 'vide') + '"><span>' + esc(z.t || T('Zone {0}', k)) + '</span><span class="dim">' + z.n + '</span></button>').join('');
-  $('znote').textContent = T(zones ? 'Clic droit sur un canal : le mettre sur le VFO A ou B.' : 'Connecte la radio pour voir ses zones.');
+  $('znote').textContent = T(zones ? 'Clic droit sur un canal : le modifier, ou le mettre sur le VFO A ou B.' : 'Connecte la radio pour voir ses zones.');
   dessineCanaux();
 }
 async function ouvreZone(z) {
@@ -314,8 +314,8 @@ function menuCanal(e) {
   const b = e.target.closest('.canal'); if (!b) return;
   e.preventDefault(); e.stopPropagation();
   const z = zoneVue, i = +b.dataset.i, c = montres[i], m = $('menu'); if (!c) return;
-  m.innerHTML = '<div>' + esc(c.t) + ' · ' + mhz(c.r) + '</div>' + ['A', 'B'].map((v, k) => '<button data-s="' + k + '">' + T('Mettre sur le VFO {0}', v) + '</button>').join('');
-  m.querySelectorAll('button').forEach(x => { x.onclick = () => { fermeMenu(); commande('/side?s=' + x.dataset.s + '&z=' + z + '&i=' + i); }; });
+  m.innerHTML = '<div>' + esc(c.t) + ' · ' + mhz(c.r) + '</div><button data-m="1">' + T('Modifier…') + '</button>' + ['A', 'B'].map((v, k) => '<button data-s="' + k + '">' + T('Mettre sur le VFO {0}', v) + '</button>').join('');
+  m.querySelectorAll('button').forEach(x => { x.onclick = () => { fermeMenu(); if (x.dataset.m) { edite(z, i); return; } commande('/side?s=' + x.dataset.s + '&z=' + z + '&i=' + i); }; });
   m.hidden = false;
   const r = b.getBoundingClientRect(), x = e.clientX || r.left + 10, y = e.clientY || r.top + 10;
   m.style.left = Math.max(4, Math.min(x, innerWidth - m.offsetWidth - 4)) + 'px'; m.style.top = Math.max(4, Math.min(y, innerHeight - m.offsetHeight - 4)) + 'px';
@@ -326,6 +326,108 @@ $('cl2').addEventListener('contextmenu', menuCanal); $('cl2').addEventListener('
 document.addEventListener('pointerdown', e => { if (!e.target.closest('#menu')) fermeMenu(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') fermeMenu(); });
 document.addEventListener('scroll', fermeMenu, true); addEventListener('resize', fermeMenu);
+
+// ---- l'éditeur d'un canal (clic droit > Modifier ; firmware build-ci20 ou plus récent : /chan.json et /chset)
+const CTCSS = [670, 693, 719, 744, 770, 797, 825, 854, 885, 915, 948, 974, 1000, 1035, 1072, 1109, 1148, 1188, 1230, 1273, 1318, 1365, 1413, 1462, 1500, 1567, 1598,
+  1622, 1655, 1679, 1713, 1738, 1773, 1799, 1835, 1862, 1899, 1928, 1966, 1995, 2035, 2065, 2107, 2181, 2257, 2291, 2336, 2418, 2503, 2541];
+const DCS = ('023 025 026 031 032 036 043 047 051 053 054 065 071 072 073 074 114 115 116 122 125 131 132 134 143 145 152 155 156 162 165 172 174 205 212 ' +
+  '223 225 226 243 244 245 246 251 252 255 261 263 265 266 271 274 306 311 315 325 331 332 343 346 351 356 364 365 371 411 412 413 423 431 432 445 446 452 ' +
+  '454 455 462 464 465 466 503 506 516 523 526 532 546 565 606 612 624 627 631 632 654 662 664 703 712 723 731 732 734 743 754').split(' ').map(x => parseInt(x, 8));
+const ZMEM = 1, ZMIENNES = 3;
+let edC = null, edZ = -1, edI = -1, edOccupe = false, edRx = '';      // le canal ouvert, sa place (-1 : la radio ne peut pas le changer sur place)
+const option = (v, t) => '<option value="' + v + '">' + esc(t) + '</option>';
+function listeTons(id, v) {
+  const groupe = (nom, l) => '<optgroup label="' + nom + '">' + l.map(x => option(x, ton(x))).join('') + '</optgroup>';
+  const n = DCS.map(x => 0x8000 | x), inv = n.map(x => x | 0x4000), tous = [0, ...CTCSS, ...n, ...inv];
+  $(id).innerHTML = option(0, T('Aucune')) + (tous.includes(v) ? '' : option(v, ton(v))) + groupe('CTCSS', CTCSS) + groupe('DCS N', n) + groupe('DCS I', inv);
+  $(id).value = v;
+}
+const hzDe = t => { const m = /^(\d{1,4})(?:[.,](\d{1,6}))?$/.exec(t.trim()); return m ? +m[1] * 1e6 + +(m[2] || '').padEnd(6, '0') : 0; };
+const enMhz = h => (h / 1e6).toFixed(6).replace(/0{1,3}$/, '');      // au hertz près
+const bonHz = h => h >= 16e6 && h <= 13e8;
+function edNote(t) { $('ednote').textContent = t || ''; }
+async function edite(z, i) {
+  if (!lien || !lien.ipUp) { alert(T('La radio n\'est pas connectée.')); return; }
+  if (edOccupe) return; edOccupe = true;
+  try {
+    const c = await lien.json('/chan.json?z=' + z + '&i=' + i);
+    if (!c || !c.ok) { alert(T(c && c.error ? 'Pour modifier les canaux, la radio a besoin du nouveau firmware (bouton « Télécharger le firmware »).' : c ? 'La liste de la page n\'est plus à jour : « Relire », puis recommence.' : 'La radio n\'a pas répondu.')); return; }
+    edC = c; edZ = c.k ? z : -1; edI = i;
+    $('edt').textContent = T(c.k ? 'Modifier le canal' : 'Copier et modifier le canal'); $('edz').textContent = zones[z] ? zones[z].t || T('Zone {0}', z) : '';
+    $('e-t').value = c.t; edRx = $('e-r').value = enMhz(c.r); $('e-x').value = c.x ? enMhz(c.x) : ''; $('e-seul').checked = !c.x;
+    $('e-d').innerHTML = GENRE.map((g, k) => option(k, g)).join('').replace('</option>', '</option>' + option(101, T('AM (réception)')) + option(102, T('SSB (réception)')));
+    $('e-d').value = c.d || (c.a ? 100 + c.a : 0); $('e-w').value = c.w ? 1 : 0;
+    listeTons('e-c', c.c); listeTons('e-e', c.e);
+    $('e-g').value = c.g; $('e-u').value = c.u ? 1 : 0; $('e-s').value = c.s === 2 ? 2 : 1;
+    $('e-b').innerHTML = Array.from({ length: 16 }, (x, k) => option(k, k)).join(''); $('e-b').value = c.b;
+    $('e-q').innerHTML = option(0, T('Réglage de la radio')) + Array.from({ length: 10 }, (x, k) => option(k + 1, k)).join(''); $('e-q').value = c.q; $('e-p').value = c.p;
+    // où l'enregistrer : sur place, ou une copie (Memories, tes zones, une nouvelle zone)
+    const nom = k => zones[k] && zones[k].t || T('Zone {0}', k), l = [];
+    if (c.k) l.push(option('ici', T('Ce canal')));
+    for (let k = 0; k < c.m; k++) l.push(option(ZMIENNES + k, T('Une copie dans « {0} »', nom(ZMIENNES + k))));
+    l.push(option(ZMEM, T('Une copie dans « {0} »', nom(ZMEM))));
+    if (!c.m) l.push(option(-1, T('Une copie dans une nouvelle zone, « {0} »', 'My channels')));
+    $('e-z').innerHTML = l.join(''); $('e-z').value = c.k ? 'ici' : c.m ? ZMIENNES : c.d || c.a ? -1 : ZMEM;
+    edNote(c.k ? '' : T('La radio ne peut pas changer un canal de cette zone : ce sera une copie.'));
+    document.querySelectorAll('#edf .faux').forEach(x => x.classList.remove('faux'));
+    $('edok').disabled = false; edChamps(); $('ed').showModal(); $('e-t').focus(); $('e-t').select();
+  } finally { edOccupe = false; }
+}
+const edCible = () => $('e-z').value === 'ici' ? edZ : +$('e-z').value;
+function edChamps() {                  // les champs qui vont avec le mode et l'endroit
+  const d = +$('e-d').value, fm = d === 0, mem = edCible() === ZMEM;
+  document.querySelectorAll('#edf .fm').forEach(e => { e.hidden = !fm; });
+  document.querySelectorAll('#edf .dmr').forEach(e => { e.hidden = d !== 1; });
+  document.querySelectorAll('#edf .num2').forEach(e => { e.hidden = !d || d > 100; });
+  document.querySelectorAll('#edf .plus').forEach(e => { e.hidden = mem; });
+  $('e-t').maxLength = mem ? 11 : 14; if ($('e-t').value.length > $('e-t').maxLength) $('e-t').value = $('e-t').value.slice(0, $('e-t').maxLength);
+  $('e-x').disabled = $('e-seul').checked;
+}
+for (const i of ['e-d', 'e-z', 'e-seul']) $(i).onchange = edChamps;
+$('e-dec').onclick = e => {
+  const b = e.target.closest('button'), r = hzDe($('e-r').value); if (!b || !r) return;
+  $('e-seul').checked = false; $('e-x').value = enMhz(r + +b.dataset.d); edChamps();
+};
+$('e-r').onchange = () => { if ($('e-x').value === edRx) $('e-x').value = $('e-r').value; edRx = $('e-r').value; };   // un simplex le reste
+$('ednon').onclick = () => { if (!edOccupe) $('ed').close(); };
+$('ed').addEventListener('cancel', e => { if (edOccupe) e.preventDefault(); });
+$('edf').onsubmit = async e => {
+  e.preventDefault(); if (edOccupe) return;
+  const z = edCible(), surPlace = $('e-z').value === 'ici', d = +$('e-d').value, mem = z === ZMEM, seul = $('e-seul').checked;
+  const nom = $('e-t').value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^ -~]|["\\]/g, '?').trim();   // la radio n'affiche que l'ASCII
+  const r = hzDe($('e-r').value), x = seul ? 0 : hzDe($('e-x').value), g = $('e-g').value.trim() || '0';
+  const faux = [['e-t', !nom], ['e-r', !bonHz(r)], ['e-x', !seul && !bonHz(x)], ['e-g', d > 0 && d < 100 && !(/^\d{1,8}$/.test(g) && +g <= 16777215)]];
+  faux.forEach(([i, f]) => $(i).classList.toggle('faux', f));
+  if (faux.some(f => f[1])) { edNote(T(!nom ? 'Il manque le nom.' : faux[3][1] ? 'Le groupe ou l\'ID va de 0 à 16777215.' : 'Fréquence de 16 à 1300 MHz, par exemple 145.675.')); return; }
+  if (mem && d) { edNote(T('Memories ne garde que des canaux FM : choisis une autre zone.')); return; }
+  const c = { r, x, c: edC.c, e: edC.e, d: d > 100 ? 0 : d, a: d > 100 ? d - 100 : 0, w: edC.w ? 1 : 0, p: edC.p, q: edC.q, g: edC.g, b: edC.b, s: edC.s === 2 ? 2 : 1, u: edC.u ? 1 : 0, l: edC.l };
+  if (d === 0) { c.c = +$('e-c').value; c.e = +$('e-e').value; c.w = +$('e-w').value; }
+  if (d > 0 && d < 100) c.g = +g;
+  if (d === 1) { c.u = +$('e-u').value; c.b = +$('e-b').value; c.s = +$('e-s').value; }
+  if (!mem) { c.q = +$('e-q').value; c.p = +$('e-p').value; }
+  edOccupe = true; $('edok').disabled = true; edNote(T('Enregistrement dans la radio…'));
+  try {
+    const t = nom.slice(0, mem ? 11 : 14), chemin = '/chset?z=' + z + '&i=' + (surPlace ? edI + '&o=' + edC.r : -1) + '&t=' + encodeURIComponent(t) + Object.entries(c).map(([k, v]) => '&' + k + '=' + v).join('');
+    const s = lien && lien.ipUp ? await lien.json(chemin, z < 0 ? 40000 : 15000) : null;
+    if (!s || !s.ok) {
+      edNote(T(!s ? 'La radio n\'a pas répondu : « Relire » pour voir si le canal est enregistré.' : s.why === 'busy' ? 'La radio est occupée : ferme l\'appli ouverte sur la radio (ou attends la fin de l\'émission), puis recommence.'
+        : s.why === 'moved' ? 'La liste de la page n\'est plus à jour : « Relire », puis recommence.' : s.why === 'full' ? 'Pas enregistré : il n\'y a plus de place dans la radio.' : 'La radio a refusé.'));
+      return;
+    }
+    // relu dans la radio, pour être sûr
+    const v = await lien.json('/chan.json?z=' + s.z + '&i=' + s.i);
+    const pas = !v || !v.ok || v.t !== t || Object.keys(c).some(k => !(mem && 'pqgbsul'.includes(k)) && v[k] !== c[k]);
+    if (pas) { edNote(T('Le canal relu dans la radio n\'est pas celui demandé : vérifie-le sur la radio.')); canaux = new Map(); return; }
+    $('ed').close(); etatR.perime = true;
+    const dit = T('« {0} » est enregistré dans « {1} ».', t, z < 0 ? 'My channels' : zones[s.z] ? zones[s.z].t : '');
+    if (surPlace) {                    // le même canal peut être dans d'autres zones : relues quand on les ouvre
+      const ici = canaux.get(edZ) || (zoneVue === edZ ? montres : null); canaux = new Map();
+      if (ici) { ici[edI] = { t: v.t, r: v.r, x: v.x, d: v.d, a: v.a, c: v.c, e: v.e }; if (zones[edZ] && ici.length === zones[edZ].n) canaux.set(edZ, ici); }
+      if (zoneVue === edZ) dessineCanaux(ici || undefined);
+    } else { zoneVue = s.z; await lisLesZones(); }
+    $('znote').textContent = dit;
+  } finally { edOccupe = false; $('edok').disabled = false; }
+};
 
 // ---- le son
 let ac = null, gain = null, suite = 0, entendu = 0, audioVoulu = false, audioDemande = 0; const hp = { x: 0, y: 0 };

@@ -71,3 +71,11 @@ tr.new td{background:rgba(48,209,88,.12)}
 #zoom img{width:min(95vw,880px);image-rendering:pixelated}
 @media(max-width:600px){.zones{grid-template-columns:1fr}#zl{flex-direction:row;max-height:none;overflow-x:auto}nav{margin-left:0;width:100%}nav button{flex:1;padding:8px 6px}main{padding:10px}}
 #fws{color:var(--blue)}
+dialog{background:var(--card);color:var(--txt);border:1px solid var(--sep);border-radius:16px;padding:18px;width:min(560px,calc(100vw - 20px));max-height:calc(100vh - 20px);overflow-y:auto}
+dialog::backdrop{background:rgba(0,0,0,.65)}dialog h2{font-size:18px;font-weight:600;margin:0 0 10px}
+.champs{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}.champs .large{grid-column:1/-1}
+.champs label>span{display:block;color:var(--dim);font-size:12px;margin-bottom:4px}.champs input:not([type=checkbox]),.champs select{width:100%}
+select{background:var(--sep);color:var(--txt);border:0;border-radius:12px;padding:10px;font:inherit;font-size:16px;min-width:0}
+dialog :focus-visible{outline:2px solid var(--blue);outline-offset:1px}input.faux{outline:2px solid var(--red)}
+#ednote{color:var(--orange);margin-top:12px;min-height:1.4em}.fin{justify-content:flex-end;margin-top:8px}
+@media(max-width:420px){.champs{grid-template-columns:1fr}}

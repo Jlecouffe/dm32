@@ -113,6 +113,31 @@
 </section>
 </main>
 <div id="menu" hidden></div>
+<dialog id="ed" aria-labelledby="edt">
+  <form id="edf">
+    <div class="row entre"><h2 id="edt">Modifier le canal</h2><span class="dim petit" id="edz"></span></div>
+    <div class="champs">
+      <label class="large"><span>Nom</span><input id="e-t" autocomplete="off" spellcheck="false"></label>
+      <label><span>Réception (MHz)</span><input id="e-r" inputmode="decimal" autocomplete="off"></label>
+      <label><span>Émission (MHz)</span><input id="e-x" inputmode="decimal" autocomplete="off"></label>
+      <div class="large row" id="e-dec"><button type="button" class="btn" data-d="0">= réception</button><button type="button" class="btn" data-d="-600000">-600 kHz</button><button type="button" class="btn" data-d="600000">+600 kHz</button><label class="row petit"><input type="checkbox" id="e-seul"> Réception seule</label></div>
+      <label><span>Mode</span><select id="e-d"></select></label>
+      <label class="fm"><span>Largeur</span><select id="e-w"><option value="1">Large (25 kHz)</option><option value="0">Étroite (12,5 kHz)</option></select></label>
+      <label class="fm"><span>Tonalité en réception</span><select id="e-c"></select></label>
+      <label class="fm"><span>Tonalité en émission</span><select id="e-e"></select></label>
+      <div class="large dim petit fm">Tonalité en réception : le haut-parleur reste muet si l'autre station ne l'envoie pas. Dans le doute, laisse « Aucune ».</div>
+      <label class="num2"><span>Groupe ou ID appelé</span><input id="e-g" inputmode="numeric" autocomplete="off"></label>
+      <label class="dmr"><span>Appel</span><select id="e-u"><option value="1">Groupe</option><option value="0">Privé</option></select></label>
+      <label class="dmr"><span>Color code</span><select id="e-b"></select></label>
+      <label class="dmr"><span>Timeslot</span><select id="e-s"><option value="1">1</option><option value="2">2</option></select></label>
+      <label class="plus"><span>Squelch</span><select id="e-q"></select></label>
+      <label class="plus"><span>Puissance</span><select id="e-p"><option value="0">Réglage de la radio</option><option value="1">Basse</option><option value="2">Moyenne</option><option value="3">Haute</option></select></label>
+      <label class="large"><span>Enregistrer dans</span><select id="e-z"></select></label>
+    </div>
+    <div class="petit" id="ednote"></div>
+    <div class="row fin"><button type="button" class="btn" id="ednon">Annuler</button><button type="submit" class="btn blue" id="edok">Enregistrer</button></div>
+  </form>
+</dialog>
 <div id="zoom"><img id="zimg" alt=""></div>
 <script src="leaflet.js"></script>
 <script src="lang.js"></script>
