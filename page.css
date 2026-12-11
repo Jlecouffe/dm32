@@ -70,3 +70,4 @@ tr.new td{background:rgba(48,209,88,.12)}
 #zoom{position:fixed;inset:0;background:rgba(0,0,0,.9);display:none;align-items:center;justify-content:center;z-index:2000;cursor:zoom-out}
 #zoom img{width:min(95vw,880px);image-rendering:pixelated}
 @media(max-width:600px){.zones{grid-template-columns:1fr}#zl{flex-direction:row;max-height:none;overflow-x:auto}nav{margin-left:0;width:100%}nav button{flex:1;padding:8px 6px}main{padding:10px}}
+#fws{color:var(--blue)}
