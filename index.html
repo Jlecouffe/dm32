@@ -17,6 +17,7 @@
   <h1>WaveX DM-32</h1>
   <button class="btn blue" id="cnx">Connecter la radio</button>
   <span class="link" id="link"><b></b><span id="linkt">radio non connectée</span></span>
+  <select id="langue" aria-label="Langue"></select>
   <nav>
     <button data-t="radio" class="on">Radio</button>
     <button data-t="pocsag">POCSAG<span class="badge" id="b-pocsag"></span></button>
@@ -49,6 +50,8 @@
       <div class="lbl" style="margin-top:18px">Historique</div>
       <div class="row"><button class="btn" id="exp">Tout sauvegarder</button><button class="btn" id="imp">Importer</button><input type="file" id="impf" accept=".json" multiple hidden></div>
       <div class="dim petit" style="margin-top:6px">Gardé dans ce navigateur. « Importer » reprend une sauvegarde, ou les fichiers pocsag.json et aprs.json du pont Python.</div>
+      <div id="fwb" hidden><div class="lbl" style="margin-top:18px">Firmware de la radio</div>
+      <div class="row"><a class="btn blue" id="fw" href="firmware/wavex-dm32-fork.bin" download="wavex-dm32-fork.bin">Télécharger le firmware</a><a class="btn" id="fwi" href="firmware/wavex-dm32-fork-installateur.html" download="wavex-dm32-fork-installateur.html">Installateur</a></div></div>
       <label class="row petit" style="margin-top:12px"><input type="checkbox" id="bip" checked> Bip à chaque message POCSAG</label>
     </div>
     <div class="card"><div class="lbl">Clavier</div><div class="kp" id="kp"></div></div>
@@ -110,7 +113,9 @@
 <div id="menu" hidden></div>
 <div id="zoom"><img id="zimg" alt=""></div>
 <script src="leaflet.js"></script>
+<script src="lang.js"></script>
 <script src="radio.js"></script>
 <script src="app.js"></script>
+<script src="firmware/present.js"></script>
 </body>
 </html>

@@ -57,9 +57,9 @@ async function connecte(p, discret) {   // discret : un essai automatique, sans 
   await baseLue;                        // l'historique d'abord : sans lui, d'anciens messages reviendraient en double
   try { await p.open({ baudRate: 115200, bufferSize: 16384 }); }
   catch (e) {
-    port = null; if (discret) { etat('att', 'connexion…'); return; }
-    etat('', 'port occupé');
-    aide("<b>Le port ne s'ouvre pas.</b> Un autre programme l'utilise sans doute : ferme le pont Python (wavex_net.py), le logiciel de flash ou un autre onglet, puis reconnecte.");
+    port = null; if (discret) { etat('att', T('connexion…')); return; }
+    etat('', T('port occupé'));
+    aide(T("<b>Le port ne s'ouvre pas.</b> Un autre programme l'utilise sans doute : ferme le pont Python (wavex_net.py), le logiciel de flash ou un autre onglet, puis reconnecte."));
     return;
   }
   try { await p.setSignals({ dataTerminalReady: true, requestToSend: true }); } catch (e) { /* câble sans ces lignes */ }
@@ -68,7 +68,7 @@ async function connecte(p, discret) {   // discret : un essai automatique, sans 
   const ecrire = u => { if (ecrivain) ecrivain.write(u).catch(() => {}); };
   const l = lien = new WavexLink(ecrire, { etat: up => { if (up) { vueA = Date.now(); zonesALire = true; aide(''); } }, udp: recoitUdp, log: t => console.log(t) });
   ecrire(PASSE_EN_RESEAU);
-  $('cnx').textContent = 'Déconnecter'; $('cnx').className = 'btn';
+  $('cnx').textContent = T('Déconnecter'); $('cnx').className = 'btn';
   while (p.readable && !ferme) {
     lecteur = p.readable.getReader();
     try { for (;;) { const { value, done } = await lecteur.read(); if (done) break; l.octets(value); } }
@@ -80,8 +80,8 @@ async function connecte(p, discret) {   // discret : un essai automatique, sans 
   ecrivain = null;
   try { await p.close(); } catch (e) { /* débranchée */ }
   port = null;
-  $('cnx').textContent = 'Connecter la radio'; $('cnx').className = 'btn blue';
-  etat('', ferme ? 'radio non connectée' : 'radio débranchée'); aide('');
+  $('cnx').textContent = T('Connecter la radio'); $('cnx').className = 'btn blue';
+  etat('', T(ferme ? 'radio non connectée' : 'radio débranchée')); aide('');
   if (!ferme) setTimeout(autoConnecte, 1500);
 }
 // La connexion sans clic : au chargement et quand le câble revient, sur un port déjà autorisé, sauf après « Déconnecter »
@@ -106,7 +106,7 @@ async function autoConnecte() {
       }
       await pause(1000);                // pris (l'ancienne page le rend à peine), ou pas encore revenu
     }
-    if (!port && $('linkt').textContent === 'connexion…') etat('', 'radio non connectée');
+    if (!port && $('linkt').textContent === T('connexion…')) etat('', T('radio non connectée'));
   } finally { cherche = false; }
 }
 async function deconnecte() {
@@ -164,7 +164,7 @@ async function scrute() {
     if (audioVoulu && t - derniereT < 3000) return;
     if (t - tSstv >= 3000 && lien) {
       tSstv = t; const s = await lien.json('/sstv.json');
-      if (s) { sstvOccupe = !!s.busy; if (s.busy) $('sstat').textContent = 'Réception ' + s.mode + ' · ' + s.pct + ' %'; }
+      if (s) { sstvOccupe = !!s.busy; if (s.busy) $('sstat').textContent = T('Réception {0} · {1} %', s.mode, s.pct); }
     }
     if (sstvOccupe) return;
     if (t - tPages >= 4000) { tPages = t; const l = await lireListe('/pages.json', p => clesPages.has(clePage(p))); if (l) ajoutePages(l); }
@@ -175,11 +175,11 @@ function battement() {
   const t = Date.now();
   if (lien) {
     lien.tic();
-    if (lien.ipUp && t - vueA < 12000) etat('up', 'radio connectée' + (version ? ' · WaveX ' + version : ''));
+    if (lien.ipUp && t - vueA < 12000) etat('up', T('radio connectée') + (version ? ' · WaveX ' + version : ''));
     else {
-      etat('att', lien.ipUp ? 'la radio ne répond plus' : 'recherche de la radio…');
+      etat('att', T(lien.ipUp ? 'la radio ne répond plus' : 'recherche de la radio…'));
       if (!lien.ipUp && t - Math.max(ouvertA, vueA) > 8000)
-        aide('<b>Le port est ouvert mais la radio ne répond pas.</b> Vérifie que :<br>• la radio est allumée, et le câble enfoncé à fond ;<br>• c\'est le bon port (débranche et rebranche le câble pour le repérer) ;<br>• sur la radio, <b>Tools &gt; Network &gt; OK</b> (ou Settings &gt; Scan &amp; more &gt; Cable = Network).');
+        aide(T('<b>Le port est ouvert mais la radio ne répond pas.</b> Vérifie que :<br>• la radio est allumée, et le câble enfoncé à fond ;<br>• c\'est le bon port (débranche et rebranche le câble pour le repérer) ;<br>• sur la radio, <b>Tools &gt; Network &gt; OK</b> (ou Settings &gt; Scan &amp; more &gt; Cable = Network).'));
     }
     scrute();
   }
@@ -188,7 +188,7 @@ function battement() {
 
 // ---- l'onglet Radio
 for (const [n, k] of [['1', 2], ['2', 3], ['3', 4], ['4', 5], ['5', 6], ['6', 7], ['7', 8], ['8', 9], ['9', 10], ['*', 11], ['0', 1], ['#', 12], ['▲', 15], ['OK', 13], ['▼', 16], ['P1', 17], ['Retour', 14], ['P2', 18]]) {
-  const b = document.createElement('button'); b.className = 'k'; b.textContent = n;
+  const b = document.createElement('button'); b.className = 'k'; b.textContent = T(n);
   b.onclick = () => { if (lien) lien.get('/key?k=' + k).then(() => { etatT = 0; }); };
   $('kp').appendChild(b);
 }
@@ -203,13 +203,13 @@ let moi = null;
 function dessineEtat() {
   const s = etatR; if (!s.hz) return;
   dessineVfo(); $('md').textContent = s.mode; $('sq').textContent = 'SQ ' + s.sq;
-  $('rx').textContent = s.tx ? 'Émission' : s.rx ? 'Réception' : 'Repos'; $('rx').style.background = s.tx ? 'var(--red)' : s.rx ? 'var(--green)' : 'var(--sep)';
+  $('rx').textContent = T(s.tx ? 'Émission' : s.rx ? 'Réception' : 'Repos'); $('rx').style.background = s.tx ? 'var(--red)' : s.rx ? 'var(--green)' : 'var(--sep)';
   [...$('bars').children].forEach((e, i) => { e.className = i < s.level ? 'on' : ''; });
   $('dbm').textContent = s.dbm + ' dBm';
   $('cl').textContent = s.call || (s.src ? 'ID ' + s.src : '-');
-  $('rd').textContent = 'Batterie ' + (s.bat_mv / 1000).toFixed(2) + ' V (' + s.bat + ' %) · ' + (s.gps ? 'GPS ' + s.lat.toFixed(5) + ', ' + s.lon.toFixed(5) : 'pas de GPS');
+  $('rd').textContent = T('Batterie {0} V ({1} %)', (s.bat_mv / 1000).toFixed(2), s.bat) + ' · ' + (s.gps ? 'GPS ' + s.lat.toFixed(5) + ', ' + s.lon.toFixed(5) : T('pas de GPS'));
   moi = s.gps ? [s.lat, s.lon] : null; dessineMoi();
-  if (audioVoulu) $('lst').textContent = Date.now() - derniereT > 3000 ? 'Demande du son à la radio…' : Date.now() - entendu < 600 ? 'Réception' : 'Squelch fermé, en attente d\'un signal';
+  if (audioVoulu) $('lst').textContent = T(Date.now() - derniereT > 3000 ? 'Demande du son à la radio…' : Date.now() - entendu < 600 ? 'Réception' : 'Squelch fermé, en attente d\'un signal');
 }
 
 // ---- les deux VFO, les zones et leurs canaux (firmware build-ci18 ou plus récent : etatR.side)
@@ -222,27 +222,27 @@ function dessineVfo() {
     boite.hidden = !c; if (!c) continue;
     const emi = moiMeme && s.tx, rec = !emi && s.rx && (moiMeme ? s.dual !== 2 : s.dual === 2);
     boite.className = 'vfo' + (moiMeme ? ' on' : '') + (emi ? ' emi' : rec ? ' rec' : '');
-    if (!boite.firstChild) boite.innerHTML = '<div class="row entre"><span><span class="ab">' + v + '</span><span class="nom"></span></span><span class="row"><span class="etq"></span><button class="btn">Utiliser</button></span></div><div class="freq"></div>';
+    if (!boite.firstChild) boite.innerHTML = '<div class="row entre"><span><span class="ab">' + v + '</span><span class="nom"></span></span><span class="row"><span class="etq"></span><button class="btn">' + T('Utiliser') + '</button></span></div><div class="freq"></div>';
     const q = x => boite.querySelector(x);
     q('.nom').textContent = c.name || 'VFO'; q('.freq').textContent = c.hz ? mhz(c.hz) : '---';
-    q('.etq').textContent = emi ? 'émission' : rec ? 'réception' : !deux ? '' : moiMeme ? 'en service' : s.dual ? 'en veille' : '';
+    q('.etq').textContent = T(emi ? 'émission' : rec ? 'réception' : !deux ? '' : moiMeme ? 'en service' : s.dual ? 'en veille' : '');
     q('.btn').hidden = moiMeme; q('.btn').onclick = () => commande('/side?s=' + (v === 'B' ? 1 : 0));
-    q('.btn').title = 'Prendre ce VFO pour émettre';
+    q('.btn').title = T('Prendre ce VFO pour émettre');
   }
   $('dualr').hidden = !deux; $('mhA').hidden = $('mhB').hidden = !deux; $('mhok').hidden = deux;
   if (deux) {
-    $('dual').className = s.dual ? 'btn blue' : 'btn'; $('dual').textContent = 'Dual watch : ' + (s.dual ? 'oui' : 'non');
-    $('dualt').textContent = !s.dual ? 'Seul le VFO ' + ici + ' est écouté.' : s.mode === 'FM' || s.mode === 'AM' ? 'A et B sont écoutés tour à tour. PTT émet sur ' + ici + '.' : 'En pause : le VFO ' + ici + ' est en ' + s.mode + ', l\'autre n\'est pas écouté.';
+    $('dual').className = s.dual ? 'btn blue' : 'btn'; $('dual').textContent = T(s.dual ? 'Dual watch : oui' : 'Dual watch : non');
+    $('dualt').textContent = !s.dual ? T('Seul le VFO {0} est écouté.', ici) : s.mode === 'FM' || s.mode === 'AM' ? T('A et B sont écoutés tour à tour. PTT émet sur {0}.', ici) : T('En pause : le VFO {0} est en {1}, l\'autre n\'est pas écouté.', ici, s.mode);
   }
-  else if (s.hz && !zones) $('znote').textContent = 'Pour voir les zones et les deux VFO, la radio a besoin du nouveau firmware.';
+  else if (s.hz && !zones) $('znote').textContent = T('Pour voir les zones et les deux VFO, la radio a besoin du nouveau firmware.');
   const vu = [s.side, s.z, s.i, s.o && s.o.z, s.o && s.o.i].join();
   if (vu !== vfoVu) { vfoVu = vu; marqueCanaux(); }
 }
 async function commande(chemin) {
-  if (!lien || !lien.ipUp) { alert('La radio n\'est pas connectée.'); return false; }
+  if (!lien || !lien.ipUp) { alert(T('La radio n\'est pas connectée.')); return false; }
   const r = await lien.json(chemin); etatR.perime = true;
   if (r && r.ok) return true;
-  alert(r && r.why === 'busy' ? 'La radio est occupée : ferme l\'appli ouverte sur la radio (ou attends la fin de l\'émission), puis recommence.' : r ? 'La radio a refusé.' : 'La radio n\'a pas répondu.');
+  alert(T(r && r.why === 'busy' ? 'La radio est occupée : ferme l\'appli ouverte sur la radio (ou attends la fin de l\'émission), puis recommence.' : r ? 'La radio a refusé.' : 'La radio n\'a pas répondu.'));
   return false;
 }
 $('dual').onclick = () => commande('/dual?on=' + (etatR.dual ? 0 : 1));
@@ -256,15 +256,15 @@ async function lisLesZones() {
   if (lisZones) return; lisZones = true;
   try {
     const l = await lireListe('/zones.json', null, 16, 256);
-    if (!l) { $('znote').textContent = etatR.side === undefined && etatR.hz ? 'Pour voir les zones, la radio a besoin du nouveau firmware.' : 'La radio n\'a pas donné ses zones.'; return; }
+    if (!l) { $('znote').textContent = T(etatR.side === undefined && etatR.hz ? 'Pour voir les zones, la radio a besoin du nouveau firmware.' : 'La radio n\'a pas donné ses zones.'); return; }
     zones = l.map(z => ({ t: String(z.t || ''), n: +z.n || 0 })); canaux = new Map();
     const z = zones[zoneVue] ? zoneVue : zones[etatR.z] ? etatR.z : zones.findIndex(x => x.n);
     zoneVue = -1; dessineZones(); if (z >= 0) await ouvreZone(z);
   } finally { lisZones = false; }
 }
 function dessineZones() {
-  $('zl').innerHTML = (zones || []).map((z, k) => '<button data-z="' + k + '" class="' + (k === zoneVue ? 'on' : z.n ? '' : 'vide') + '"><span>' + esc(z.t || 'Zone ' + k) + '</span><span class="dim">' + z.n + '</span></button>').join('');
-  $('znote').textContent = zones ? 'Clic droit sur un canal : le mettre sur le VFO A ou B.' : 'Connecte la radio pour voir ses zones.';
+  $('zl').innerHTML = (zones || []).map((z, k) => '<button data-z="' + k + '" class="' + (k === zoneVue ? 'on' : z.n ? '' : 'vide') + '"><span>' + esc(z.t || T('Zone {0}', k)) + '</span><span class="dim">' + z.n + '</span></button>').join('');
+  $('znote').textContent = T(zones ? 'Clic droit sur un canal : le mettre sur le VFO A ou B.' : 'Connecte la radio pour voir ses zones.');
   dessineCanaux();
 }
 async function ouvreZone(z) {
@@ -274,7 +274,7 @@ async function ouvreZone(z) {
   for (let i = 0; i < zones[z].n; i += 6) {
     const r = lien && await lien.json('/chans.json?z=' + z + '&i=' + i);
     if (zones !== pour || zoneVue !== z) return;        // une autre zone est demandée
-    if (!r || !Array.isArray(r.p)) { $('znote').textContent = 'La lecture de la zone s\'est arrêtée : « Relire ».'; return; }
+    if (!r || !Array.isArray(r.p)) { $('znote').textContent = T('La lecture de la zone s\'est arrêtée : « Relire ».'); return; }
     r.p.forEach(c => l.push({ t: String(c.t || ''), r: +c.r || 0, x: +c.x || 0, d: +c.d || 0, a: +c.a || 0, c: +c.c || 0, e: +c.e || 0 }));
     dessineCanaux(l); if (r.p.length < 6) break;
   }
@@ -288,11 +288,11 @@ function dessineCanaux(l) {
   const mots = $('zq').value.trim().toLowerCase().replace(',', '.'); let h = '';
   montres.forEach((c, i) => {
     if (mots && !(c.t.toLowerCase() + ' ' + mhz(c.r)).includes(mots)) return;
-    const dec = !c.x ? 'RX seul' : c.x !== c.r ? (c.x > c.r ? '+' : '-') + (Math.abs(c.x - c.r) / 1e6).toFixed(3).replace(/0+$/, '').replace(/\.$/, '') + ' MHz' : '';
-    h += '<button class="canal" data-i="' + i + '"><b>' + esc(c.t || 'Canal ' + (i + 1)) + '</b><span class="num">' + mhz(c.r) + '</span><small>' +
-      esc([c.d ? GENRE[c.d] || 'numérique' : ['FM', 'AM', 'SSB'][c.a] || 'FM', dec, ton(c.e || c.c)].filter(Boolean).join(' · ')) + '</small></button>';
+    const dec = !c.x ? T('RX seul') : c.x !== c.r ? (c.x > c.r ? '+' : '-') + (Math.abs(c.x - c.r) / 1e6).toFixed(3).replace(/0+$/, '').replace(/\.$/, '') + ' MHz' : '';
+    h += '<button class="canal" data-i="' + i + '"><b>' + esc(c.t || T('Canal {0}', i + 1)) + '</b><span class="num">' + mhz(c.r) + '</span><small>' +
+      esc([c.d ? GENRE[c.d] || T('numérique') : ['FM', 'AM', 'SSB'][c.a] || 'FM', dec, ton(c.e || c.c)].filter(Boolean).join(' · ')) + '</small></button>';
   });
-  $('cl2').innerHTML = h || (zoneVue >= 0 ? '<div class="dim">' + (mots ? 'Aucun canal trouvé.' : zones && zones[zoneVue] && zones[zoneVue].n ? 'Lecture…' : 'Zone vide.') + '</div>' : '');
+  $('cl2').innerHTML = h || (zoneVue >= 0 ? '<div class="dim">' + T(mots ? 'Aucun canal trouvé.' : zones && zones[zoneVue] && zones[zoneVue].n ? 'Lecture…' : 'Zone vide.') + '</div>' : '');
   marqueCanaux();
 }
 function marqueCanaux() {              // A et B sur le canal où ils sont
@@ -314,7 +314,7 @@ function menuCanal(e) {
   const b = e.target.closest('.canal'); if (!b) return;
   e.preventDefault(); e.stopPropagation();
   const z = zoneVue, i = +b.dataset.i, c = montres[i], m = $('menu'); if (!c) return;
-  m.innerHTML = '<div>' + esc(c.t) + ' · ' + mhz(c.r) + '</div>' + ['A', 'B'].map((v, k) => '<button data-s="' + k + '">Mettre sur le VFO ' + v + '</button>').join('');
+  m.innerHTML = '<div>' + esc(c.t) + ' · ' + mhz(c.r) + '</div>' + ['A', 'B'].map((v, k) => '<button data-s="' + k + '">' + T('Mettre sur le VFO {0}', v) + '</button>').join('');
   m.querySelectorAll('button').forEach(x => { x.onclick = () => { fermeMenu(); commande('/side?s=' + x.dataset.s + '&z=' + z + '&i=' + i); }; });
   m.hidden = false;
   const r = b.getBoundingClientRect(), x = e.clientX || r.left + 10, y = e.clientY || r.top + 10;
@@ -333,8 +333,8 @@ function volume() { const v = +$('vol').value; $('volv').textContent = v + '%'; 
 $('vol').oninput = volume;
 function arreteSon() {
   audioVoulu = false; if (ac) ac.close(); ac = gain = null;
-  $('lis').textContent = 'Écouter'; $('lis').className = 'btn blue';
-  $('lst').textContent = 'Le son passe quand le squelch est ouvert. Pendant l\'écoute, les messages et les stations attendent.';
+  $('lis').textContent = T('Écouter'); $('lis').className = 'btn blue';
+  $('lst').textContent = T('Le son passe quand le squelch est ouvert. Pendant l\'écoute, les messages et les stations attendent.');
 }
 arreteSon();
 $('lis').onclick = () => {
@@ -342,7 +342,7 @@ $('lis').onclick = () => {
   if (!lien) return;
   ac = new AudioContext(); gain = ac.createGain(); volume(); gain.connect(ac.destination); suite = 0;
   audioVoulu = true; audioDemande = 0; derniereT = 0;
-  $('lis').textContent = 'Arrêter'; $('lis').className = 'btn red';
+  $('lis').textContent = T('Arrêter'); $('lis').className = 'btn red';
 };
 function joue(f) {                      // environ 0,25 s de réserve
   entendu = Date.now(); if (!ac || !f.length) return;
@@ -381,19 +381,19 @@ function dessinePages() {
     const p = pages[i];
     if (f && !String(p.r).includes(f) && !p.t.toLowerCase().includes(f)) continue;
     if (++n > 1000) continue;
-    h += '<tr' + (vues.has(p) ? ' class="new"' : '') + '><td class="num">' + esc(p.ts) + '</td><td class="num">' + p.r + '</td><td>F' + p.f + '</td><td class="num">' + p.bd + '</td><td>' + (p.num ? 'chiffres' : 'texte') + '</td><td class="msg">' + esc(p.t) + '</td></tr>';
+    h += '<tr' + (vues.has(p) ? ' class="new"' : '') + '><td class="num">' + esc(p.ts) + '</td><td class="num">' + p.r + '</td><td>F' + p.f + '</td><td class="num">' + p.bd + '</td><td>' + T(p.num ? 'chiffres' : 'texte') + '</td><td class="msg">' + esc(p.t) + '</td></tr>';
   }
   $('pages').innerHTML = h; $('pempty').style.display = n ? 'none' : 'block';
-  $('pcount').textContent = pages.length + ' message' + (pages.length > 1 ? 's' : '') + (f ? ' · ' + n + ' trouvé' + (n > 1 ? 's' : '') : '') + (n > 1000 ? ' · les 1000 derniers affichés' : '');
+  $('pcount').textContent = Tn(pages.length, '{0} message', '{0} messages') + (f ? ' · ' + Tn(n, '{0} trouvé', '{0} trouvés') : '') + (n > 1000 ? ' · ' + T('les 1000 derniers affichés') : '');
 }
 $('pf').oninput = dessinePages;
 $('csv').onclick = () => {
   // (une apostrophe devant = + - @ : un tableur prendrait le message pour une formule)
   const q = s => { s = String(s); return '"' + (/^[=+\-@\t\r]/.test(s) ? "'" : '') + s.replace(/"/g, '""') + '"'; };
-  enregistre(new Blob(['﻿Reçu;RIC;Fonction;Bauds;Type;Message\r\n' + pages.map(p => [q(p.ts), p.r, p.f, p.bd, q(p.num ? 'chiffres' : 'texte'), q(p.t)].join(';')).join('\r\n')], { type: 'text/csv' }), 'pocsag_' + jour(new Date()) + '.csv');
+  enregistre(new Blob(['﻿' + ['Reçu', 'RIC', 'Fonction', 'Bauds', 'Type', 'Message'].map(x => T(x)).join(';') + '\r\n' + pages.map(p => [q(p.ts), p.r, p.f, p.bd, q(T(p.num ? 'chiffres' : 'texte')), q(p.t)].join(';')).join('\r\n')], { type: 'text/csv' }), 'pocsag_' + jour(new Date()) + '.csv');
 };
 $('pclr').onclick = () => {             // (les clés restent : ce que la radio garde encore ne revient pas)
-  if (!confirm('Effacer tous les messages POCSAG de ce navigateur ?')) return;
+  if (!confirm(T('Effacer tous les messages POCSAG de ce navigateur ?'))) return;
   pages = []; bd('pages', 'readwrite', s => s.clear()); dessinePages();
 };
 
@@ -409,7 +409,7 @@ function dessineMoi() {
   if (!!moi !== avecGps) { avecGps = !!moi; dessineCouv(); }
   const ici = moi || lieu && lieu.p;
   if (!ici) return;
-  if (!marqueMoi) marqueMoi = L.circleMarker(ici, { radius: 8, color: '#fff', weight: 2, fillColor: '#0a84ff', fillOpacity: 1 }).bindTooltip('Ma radio').addTo(carte);
+  if (!marqueMoi) marqueMoi = L.circleMarker(ici, { radius: 8, color: '#fff', weight: 2, fillColor: '#0a84ff', fillOpacity: 1 }).bindTooltip(T('Ma radio')).addTo(carte);
   else marqueMoi.setLatLng(ici);
 }
 // Où est la radio : son GPS, sinon sa dernière position connue, sinon un clic sur la carte (main)
@@ -440,7 +440,7 @@ function dessineAprs() {
   refait = true; calque.clearLayers(); refait = false; marques = {};
   for (const s of l) {
     const pos = s.la != null, km = distance(s); if (pos) np++;
-    h += '<tr class="st" data-c="' + esc(s.c) + '"><td><b>' + esc(s.c) + '</b></td><td class="num">' + esc(s.last) + '</td><td class="num">' + (km == null ? '-' : km < 10 ? km.toFixed(1) + ' km' : Math.round(km) + ' km') + '</td><td class="num">' + (pos ? s.la.toFixed(4) + ', ' + s.lo.toFixed(4) : '-') + '</td><td>' + s.k + '</td><td>' + esc(s.t) + '</td></tr>';
+    h += '<tr class="st" data-c="' + esc(s.c) + '"><td><b>' + esc(s.c) + '</b></td><td class="num">' + esc(s.last) + '</td><td class="num">' + (km == null ? '-' : kms(km)) + '</td><td class="num">' + (pos ? s.la.toFixed(4) + ', ' + s.lo.toFixed(4) : '-') + '</td><td>' + s.k + '</td><td>' + esc(s.t) + '</td></tr>';
     if (!pos) continue;
     if (s.track.length > 1) L.polyline(s.track.map(p => [p[0], p[1]]), { color: '#ff9f0a', weight: 2, opacity: .7 }).addTo(calque);
     marques[s.c] = L.circleMarker([s.la, s.lo], { radius: 7, color: '#000', weight: 1, fillColor: '#30d158', fillOpacity: .95 })
@@ -449,7 +449,7 @@ function dessineAprs() {
       .bindTooltip(esc(s.c), { permanent: true, direction: 'right', offset: [8, 0] }).addTo(calque);
   }
   $('stations').innerHTML = h; $('aempty').style.display = l.length ? 'none' : 'block';
-  $('acount').textContent = l.length + ' station' + (l.length > 1 ? 's' : '') + ', ' + np + ' avec une position';
+  $('acount').textContent = Tn(l.length, '{0} station', '{0} stations') + ', ' + T('{0} avec une position', np);
   if (!cadre && np && onglet === 'aprs') cadrer();
   dessineCouv();
   const m = choisi && marques[choisi];   // la fiche ouverte le reste
@@ -459,7 +459,7 @@ function dessineAprs() {
 // Le chemin d'une trame : « F1ABC-3,WIDE1*,WIDE2-1 » = répétée par F1ABC-3 (tout ce qui précède l'étoile a servi),
 // le reste était encore permis. Un WIDE après un indicatif est celui que ce relais a consommé ; seul, le relais n'a pas signé.
 let choisi = null, refait = false;
-const calqueChemin = L.layerGroup().addTo(carte), INCONNU = 'relais inconnu';
+const calqueChemin = L.layerGroup().addTo(carte), INCONNU = T('relais inconnu');
 function chemin(v) {                   // les relais passés, dans l'ordre ; null si la radio ne l'a pas dit
   if (v === undefined) return null;
   const l = v.split(',').filter(Boolean), fin = l.map(x => x.endsWith('*')).lastIndexOf(true), r = []; let signe = false;
@@ -470,22 +470,22 @@ function chemin(v) {                   // les relais passés, dans l'ordre ; nul
   }
   return r;
 }
-const ROSE = ['nord', 'nord-est', 'est', 'sud-est', 'sud', 'sud-ouest', 'ouest', 'nord-ouest'];
+const ROSE = ['nord', 'nord-est', 'est', 'sud-est', 'sud', 'sud-ouest', 'ouest', 'nord-ouest'].map(x => T(x));
 const capTexte = d => Math.round(d) % 360 + '° ' + ROSE[Math.round(d / 45) % 8];
 function etapes(s) {                   // [station, relais..., radio], chaque étape { c, p } ; p absent : place inconnue
   const r = chemin(s.v) || [];
-  return [{ c: s.c, p: [s.la, s.lo] }, ...r.map(c => { const x = stations.get(c); return { c, p: x && x.la != null ? [x.la, x.lo] : null }; }), { c: 'ma radio', p: lieu && lieu.p }];
+  return [{ c: s.c, p: [s.la, s.lo] }, ...r.map(c => { const x = stations.get(c); return { c, p: x && x.la != null ? [x.la, x.lo] : null }; }), { c: T('ma radio'), p: lieu && lieu.p }];
 }
 function fiche(s) {
   const km = distance(s), r = chemin(s.v), e = etapes(s); let h = '<b>' + esc(s.c) + '</b>' + (s.t ? '<br>' + esc(s.t) : '');
-  h += '<br><b>Distance :</b> ' + (km == null ? 'position de la radio inconnue' : kms(km) + ', cap ' + capTexte(cap(lieu.p, [s.la, s.lo])));
-  if (!r) h += '<br><b>Chemin :</b> pas encore connu';
+  h += '<br><b>' + T('Distance :') + '</b> ' + (km == null ? T('position de la radio inconnue') : T('{0}, cap {1}', kms(km), capTexte(cap(lieu.p, [s.la, s.lo]))));
+  if (!r) h += '<br><b>' + T('Chemin :') + '</b> ' + T('pas encore connu');
   else {
-    h += '<br><b>Chemin :</b> ' + (r.length ? e.map(x => esc(x.c)).join(' → ') + ' (' + r.length + ' relais)' : 'reçue en direct');
-    if (r.length && e.every(x => x.p)) h += '<br><b>Trajet :</b> ' + kms(e.slice(1).reduce((t, x, i) => t + carte.distance(e[i].p, x.p) / 1000, 0)) + ' par les relais';
-    h += '<br><b>WIDE :</b> ' + (s.v ? esc(s.v.split(',').join(', ')) : 'aucun demandé');
+    h += '<br><b>' + T('Chemin :') + '</b> ' + (r.length ? e.map(x => esc(x.c)).join(' → ') + ' (' + T('{0} relais', r.length) + ')' : T('reçue en direct'));
+    if (r.length && e.every(x => x.p)) h += '<br><b>' + T('Trajet :') + '</b> ' + T('{0} par les relais', kms(e.slice(1).reduce((t, x, i) => t + carte.distance(e[i].p, x.p) / 1000, 0)));
+    h += '<br><b>' + T('WIDE :') + '</b> ' + (s.v ? esc(s.v.split(',').join(', ')) : T('aucun demandé'));
   }
-  return h + '<br>' + esc(s.last) + ' · ' + s.k + ' trame(s)<br>' + s.la.toFixed(5) + ', ' + s.lo.toFixed(5) + '<br><a target="_blank" rel="noopener" href="https://aprs.fi/#!call=a%2F' + encodeURIComponent(s.c) + '">aprs.fi</a>';
+  return h + '<br>' + esc(s.last) + ' · ' + T('{0} trame(s)', s.k) + '<br>' + s.la.toFixed(5) + ', ' + s.lo.toFixed(5) + '<br><a target="_blank" rel="noopener" href="https://aprs.fi/#!call=a%2F' + encodeURIComponent(s.c) + '">aprs.fi</a>';
 }
 function dessineChemin() {             // de la station à la radio, par les relais dont la place est connue
   calqueChemin.clearLayers();
@@ -507,7 +507,7 @@ function dessineChemin() {             // de la station à la radio, par les rel
 let couvOn = localStorage.getItem('couv') === '1', loin = null;
 carte.createPane('couv').style.zIndex = 350;      // sous les stations, sur le fond de carte
 const toileAprs = L.layerGroup().addTo(carte), fil = o => Object.assign({ pane: 'couv', interactive: false, color: '#7b1fa2', weight: 2, opacity: .9 }, o);
-const rad = Math.PI / 180, kms = k => (k < 10 ? k.toFixed(1) : String(Math.round(k))).replace('.', ',') + ' km';
+const rad = Math.PI / 180, kms = k => virgule(k < 10 ? k.toFixed(1) : String(Math.round(k))) + ' km';
 function cap(a, b) {                   // de a vers b, en degrés depuis le nord
   const d = (b[1] - a[1]) * rad, y = Math.sin(d) * Math.cos(b[0] * rad), x = Math.cos(a[0] * rad) * Math.sin(b[0] * rad) - Math.sin(a[0] * rad) * Math.cos(b[0] * rad) * Math.cos(d);
   return (Math.atan2(y, x) / rad + 360) % 360;
@@ -534,12 +534,12 @@ function dessineCouv() {
   toileAprs.clearLayers(); loin = null;
   $('couv').className = couvOn ? 'btn on' : 'btn'; $('couvinfo').hidden = !couvOn;
   if (!couvOn) return;
-  const replace = moi ? '' : ' <button class="btn" id="placer">Placer ma radio</button>';
-  if (!lieu || placer) { $('couvinfo').innerHTML = '<div class="note">La radio n\'a pas de position GPS : clique sur la carte à l\'endroit où elle se trouve.</div>'; return; }
+  const replace = moi ? '' : ' <button class="btn" id="placer">' + T('Placer ma radio') + '</button>';
+  if (!lieu || placer) { $('couvinfo').innerHTML = '<div class="note">' + T('La radio n\'a pas de position GPS : clique sur la carte à l\'endroit où elle se trouve.') + '</div>'; return; }
   const c = couverture(lieu.p, stations.values()), vers = (p, f) => [lieu.p[0] + (p[0] - lieu.p[0]) * f, lieu.p[1] + (p[1] - lieu.p[1]) * f];
-  const note = '<div class="note dim petit">' + (moi ? '' : lieu.main ? 'Radio placée à la main.' : 'Pas de GPS : dernière position connue de la radio.') + replace + ' Relais compris : clique sur une station pour voir son chemin.</div>';
+  const note = '<div class="note dim petit">' + (moi ? '' : T(lieu.main ? 'Radio placée à la main.' : 'Pas de GPS : dernière position connue de la radio.')) + replace + ' ' + T('Relais compris : clique sur une station pour voir son chemin.') + '</div>';
   loin = c.loin;
-  if (!loin) { $('couvinfo').innerHTML = '<div class="note">Aucune station avec une position pour l\'instant.</div>' + (replace ? note : ''); return; }
+  if (!loin) { $('couvinfo').innerHTML = '<div class="note">' + T('Aucune station avec une position pour l\'instant.') + '</div>' + (replace ? note : ''); return; }
   for (const [a, b] of c.fils) {
     L.polygon([lieu.p, a.p, b.p], fil({ stroke: false, fillColor: '#9c27b0', fillOpacity: .18 })).addTo(toileAprs);
     for (const f of [.25, .5, .75]) L.polyline([vers(a.p, f), vers(b.p, f)], fil({ weight: 1.5, opacity: .75 })).addTo(toileAprs);
@@ -549,10 +549,10 @@ function dessineCouv() {
   for (const p of c.points) { const a = rayons.get(p.c); if (!a || p.km > a.km) rayons.set(p.c, p); }
   for (const p of new Set([...rayons.values(), ...c.bord])) if (p !== loin) L.polyline([lieu.p, p.p], fil({ opacity: .8 })).addTo(toileAprs);
   L.polyline([lieu.p, loin.p], fil({ color: '#e5261a', weight: 4, opacity: 1 })).addTo(toileAprs);
-  const surface = c.km2 >= 10 ? Math.round(c.km2).toLocaleString('fr-FR') + ' km²' : c.km2 > 0 ? c.km2.toFixed(1).replace('.', ',') + ' km²' : '-';
-  $('couvinfo').innerHTML = '<div><div class="lbl">Couverture totale</div><div class="gros">' + surface + '</div><div class="dim petit">' +
-      (c.km2 > 0 ? c.points.length + ' positions dans ' + c.bord.length + ' directions' : 'Il faut des stations dans au moins deux directions') + '</div></div>' +
-    '<div class="loin" id="loin"><div class="lbl">Trame la plus loin</div><div class="gros">' + kms(loin.km) + ' · ' + esc(loin.c) + '</div><div class="dim petit">Cap ' + capTexte(loin.cap) + ' · ' + esc(loin.ts) + '</div></div>' + note;
+  const surface = c.km2 >= 10 ? Math.round(c.km2).toLocaleString(langue) + ' km²' : c.km2 > 0 ? virgule(c.km2.toFixed(1)) + ' km²' : '-';
+  $('couvinfo').innerHTML = '<div><div class="lbl">' + T('Couverture totale') + '</div><div class="gros">' + surface + '</div><div class="dim petit">' +
+      (c.km2 > 0 ? T('{0} positions dans {1} directions', c.points.length, c.bord.length) : T('Il faut des stations dans au moins deux directions')) + '</div></div>' +
+    '<div class="loin" id="loin"><div class="lbl">' + T('Trame la plus loin') + '</div><div class="gros">' + kms(loin.km) + ' · ' + esc(loin.c) + '</div><div class="dim petit">' + T('Cap {0}', capTexte(loin.cap)) + ' · ' + esc(loin.ts) + '</div></div>' + note;
 }
 $('couv').onclick = () => { couvOn = !couvOn; placer = false; localStorage.setItem('couv', couvOn ? '1' : '0'); dessineCouv(); carte.invalidateSize(); if (couvOn) cadrer(); };
 $('couvinfo').onclick = e => {
@@ -572,7 +572,7 @@ function cadrer() {
 }
 $('fit').onclick = cadrer;
 $('aclr').onclick = () => {             // (ce que la radio garde encore en mémoire reviendra à la lecture suivante)
-  if (!confirm('Effacer toutes les stations APRS de ce navigateur ?\nCelles que la radio a encore en mémoire reviendront.')) return;
+  if (!confirm(T('Effacer toutes les stations APRS de ce navigateur ?\nCelles que la radio a encore en mémoire reviendront.'))) return;
   stations.clear(); bd('stations', 'readwrite', s => s.clear()); dessineAprs();
 };
 
@@ -595,14 +595,14 @@ function recoitLigne(d) {
     }
     if (x0 + n >= LI && !c.eu[y]) { c.eu[y] = 1; c.n++; }
   }
-  if (c.t - traceA > 200) { traceA = c.t; toile.putImageData(c.px, 0, 0); $('sstat').textContent = 'Réception ' + (c.mode || 'SSTV') + ' · ' + Math.round(c.n * 100 / HI) + ' %'; }
+  if (c.t - traceA > 200) { traceA = c.t; toile.putImageData(c.px, 0, 0); $('sstat').textContent = T('Réception {0} · {1} %', c.mode || 'SSTV', Math.round(c.n * 100 / HI)); }
   if (y1 >= HI && x0 + n >= LI) finImage();
 }
 function finImage() {
   const c = image; image = null; if (!c || c.n < 20) return;      // (un départ sur du bruit)
   let p = -1;                           // une ligne jamais venue : celle du dessus
   for (let y = 0; y < HI; y++) { if (c.eu[y]) p = y; else if (p >= 0) c.px.data.copyWithin(y * LI * 4, p * LI * 4, (p + 1) * LI * 4); }
-  toile.putImageData(c.px, 0, 0); $('sstat').textContent = 'Dernière image : ' + c.ts + ' ' + c.mode;
+  toile.putImageData(c.px, 0, 0); $('sstat').textContent = T('Dernière image : {0}', c.ts + ' ' + c.mode);
   $('live').toBlob(async b => {
     const im = { ts: c.ts, mode: c.mode || 'SSTV', blob: b };
     im.id = await bd('images', 'readwrite', s => s.add({ ts: im.ts, mode: im.mode, blob: b }));
@@ -614,9 +614,9 @@ function dessineImages() {
   for (const im of images.slice(-60).reverse()) {
     const f = document.createElement('figure'), i = document.createElement('img'), c = document.createElement('figcaption'), s = document.createElement('span'), a = document.createElement('a'), x = document.createElement('button');
     if (!im.url) im.url = URL.createObjectURL(im.blob);
-    i.src = im.url; i.alt = 'Image SSTV'; i.onclick = () => { $('zimg').src = im.url; $('zoom').style.display = 'flex'; };
-    s.textContent = im.ts + ' ' + im.mode; a.textContent = 'Enregistrer'; a.href = im.url; a.download = 'sstv_' + im.ts.replace(/[-:]/g, '').replace(' ', '_') + '.png';
-    x.textContent = 'Effacer'; x.onclick = () => { images = images.filter(o => o !== im); URL.revokeObjectURL(im.url); if (im.id != null) bd('images', 'readwrite', b => b.delete(im.id)); dessineImages(); };
+    i.src = im.url; i.alt = T('Image SSTV'); i.onclick = () => { $('zimg').src = im.url; $('zoom').style.display = 'flex'; };
+    s.textContent = im.ts + ' ' + im.mode; a.textContent = T('Enregistrer'); a.href = im.url; a.download = 'sstv_' + im.ts.replace(/[-:]/g, '').replace(' ', '_') + '.png';
+    x.textContent = T('Effacer'); x.onclick = () => { images = images.filter(o => o !== im); URL.revokeObjectURL(im.url); if (im.id != null) bd('images', 'readwrite', b => b.delete(im.id)); dessineImages(); };
     c.append(s, a, x); f.append(i, c); $('gal').appendChild(f);
   }
   $('sempty').style.display = images.length ? 'none' : 'block'; $('scount').textContent = images.length ? '(' + images.length + ')' : '';
@@ -648,13 +648,13 @@ $('impf').onchange = async () => {
     } catch (e) { rate++; }
   }
   pages.sort(parDate); cles(); dessinePages(); dessineAprs(); $('impf').value = '';
-  alert(np + ' message(s) et ' + ns + ' station(s) ajoutés.' + (rate ? '\n' + rate + ' fichier(s) illisible(s).' : ''));
+  alert(T('{0} message(s) et {1} station(s) ajoutés.', np, ns) + (rate ? '\n' + T('{0} fichier(s) illisible(s).', rate) : ''));
 };
 
 // ---- le départ
 dessineVfo();
 baseLue = (async () => {
-  try { base = await ouvreBase(); } catch (e) { aide('<b>L\'historique ne peut pas être gardé</b> (navigation privée ?) : il sera perdu à la fermeture de la page.'); }
+  try { base = await ouvreBase(); } catch (e) { aide(T('<b>L\'historique ne peut pas être gardé</b> (navigation privée ?) : il sera perdu à la fermeture de la page.')); }
   const [p, s, i] = await Promise.all(['pages', 'stations', 'images'].map(t => bd(t, 'readonly', o => o.getAll())));
   pages = (p || []).sort(parDate); cles(); images = i || [];
   for (const x of s || []) stations.set(x.c, x);
@@ -667,8 +667,9 @@ catch (e) { setInterval(battement, 200); }
 document.querySelectorAll('nav button').forEach(b => { if (b.dataset.t === location.hash.slice(1)) b.click(); });
 if (!('serial' in navigator)) {
   $('cnx').disabled = true;
-  aide(isSecureContext ? '<b>Ce navigateur ne sait pas parler à un port série.</b> Ouvre cette page avec Chrome ou Edge, sur un ordinateur.'
-    : '<b>Le navigateur bloque le port série sur cette adresse</b> (http). Pour l\'autoriser, une seule fois sur ce PC :<br>1. ouvre <b>' + (/Edg\//.test(navigator.userAgent) ? 'edge' : 'chrome') + '://flags/#unsafely-treat-insecure-origin-as-secure</b> ;<br>2. écris <b>' + esc(location.origin) + '</b> dans le cadre, et choisis <b>Enabled</b> ;<br>3. clique sur <b>Relaunch</b> (Redémarrer), puis reviens ici.');
+  aide(isSecureContext ? T('<b>Ce navigateur ne sait pas parler à un port série.</b> Ouvre cette page avec Chrome ou Edge, sur un ordinateur.')
+    : T('<b>Le navigateur bloque le port série sur cette adresse</b> (http). Pour l\'autoriser, une seule fois sur ce PC :<br>1. ouvre <b>{0}</b> ;<br>2. écris <b>{1}</b> dans le cadre, et choisis <b>Enabled</b> ;<br>3. clique sur <b>Relaunch</b> (Redémarrer), puis reviens ici.',
+      (/Edg\//.test(navigator.userAgent) ? 'edge' : 'chrome') + '://flags/#unsafely-treat-insecure-origin-as-secure', esc(location.origin)));
 } else {
   autoConnecte();
   navigator.serial.addEventListener('connect', autoConnecte);
