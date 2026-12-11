@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WaveX DM-32</title>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later. Page statique : elle parle à la radio par le port série (Web Serial,
+     Chrome ou Edge, en HTTPS ou sur localhost). connect-src 'none' : rien ne part vers un serveur. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.tile.openstreetmap.org; worker-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="leaflet.css">
+<link rel="stylesheet" href="page.css">
+</head>
+<body>
+<header>
+  <h1>WaveX DM-32</h1>
+  <button class="btn blue" id="cnx">Connecter la radio</button>
+  <span class="link" id="link"><b></b><span id="linkt">radio non connectée</span></span>
+  <nav>
+    <button data-t="radio" class="on">Radio</button>
+    <button data-t="pocsag">POCSAG<span class="badge" id="b-pocsag"></span></button>
+    <button data-t="aprs">APRS<span class="badge" id="b-aprs"></span></button>
+    <button data-t="sstv">SSTV<span class="badge" id="b-sstv"></span></button>
+  </nav>
+</header>
+<main>
+<div class="card aide" id="aide" hidden></div>
+
+<section class="tab on" id="t-radio">
+  <div class="grid">
+    <div class="card">
+      <div class="vfo" id="vA"></div>
+      <div class="vfo" id="vB" hidden></div>
+      <div class="row" id="dualr" hidden style="margin-bottom:6px"><button class="btn" id="dual">Dual watch</button><span class="dim petit" id="dualt" style="flex:1;min-width:150px"></span></div>
+      <span class="pill" style="background:var(--blue)" id="md">-</span><span class="pill" style="background:var(--orange)" id="sq">-</span><span class="pill" id="rx">-</span>
+      <div class="bars" id="bars"></div>
+      <div class="dim" style="margin-top:12px" id="dbm">-</div>
+      <div class="lbl" style="margin-top:16px">Écouter sur cet ordinateur (FM)</div>
+      <div class="row"><button class="btn blue" id="lis">Écouter</button>
+        <input type="range" id="vol" min="0" max="400" value="100" style="flex:1;padding:0" aria-label="Volume"><span id="volv" style="width:48px;text-align:right">100%</span></div>
+      <div class="dim petit" style="margin-top:6px" id="lst"></div>
+    </div>
+    <div class="card">
+      <div class="lbl">Appelant</div><div style="font-size:22px" id="cl">-</div>
+      <div class="lbl" style="margin-top:14px">Radio</div><div id="rd">-</div>
+      <div class="lbl" style="margin-top:14px">Fréquence (MHz)</div>
+      <div class="row"><input id="mh" inputmode="decimal" style="flex:1" placeholder="145.800"><button class="btn blue" id="mhok">OK</button><button class="btn blue" id="mhA" hidden>VFO A</button><button class="btn blue" id="mhB" hidden>VFO B</button></div>
+      <div class="lbl" style="margin-top:18px">Historique</div>
+      <div class="row"><button class="btn" id="exp">Tout sauvegarder</button><button class="btn" id="imp">Importer</button><input type="file" id="impf" accept=".json" multiple hidden></div>
+      <div class="dim petit" style="margin-top:6px">Gardé dans ce navigateur. « Importer » reprend une sauvegarde, ou les fichiers pocsag.json et aprs.json du pont Python.</div>
+      <label class="row petit" style="margin-top:12px"><input type="checkbox" id="bip" checked> Bip à chaque message POCSAG</label>
+    </div>
+    <div class="card"><div class="lbl">Clavier</div><div class="kp" id="kp"></div></div>
+  </div>
+  <div class="card">
+    <div class="row entre" style="margin-bottom:10px">
+      <div><div class="lbl">Zones et canaux</div><span class="dim petit" id="znote">Connecte la radio pour voir ses zones.</span></div>
+      <div class="row"><input id="zq" placeholder="Chercher un canal" aria-label="Chercher un canal" style="width:190px;padding:8px 12px;font-size:14px"><button class="btn" id="zlire">Relire</button></div>
+    </div>
+    <div class="zones"><div id="zl"></div><div id="cl2"></div></div>
+  </div>
+</section>
+
+<section class="tab" id="t-pocsag">
+  <div class="card">
+    <div class="row entre">
+      <div><div class="lbl">Messages POCSAG</div><span id="pcount" class="dim"></span></div>
+      <div class="row">
+        <input id="pf" placeholder="Filtrer (RIC ou texte)">
+        <button class="btn" id="csv">Export CSV</button>
+        <button class="btn red" id="pclr">Effacer</button>
+      </div>
+    </div>
+    <div class="defile"><table style="margin-top:10px"><thead><tr><th>Reçu</th><th>RIC</th><th>Fonction</th><th>Bauds</th><th>Type</th><th>Message</th></tr></thead>
+    <tbody id="pages"></tbody></table></div>
+    <div class="empty" id="pempty">Aucun message. Sur la radio : appli Pager, ou Settings &gt; APRS &amp; pager &gt; Watch.</div>
+  </div>
+</section>
+
+<section class="tab" id="t-aprs">
+  <div class="card">
+    <div class="row entre" style="margin-bottom:10px">
+      <div><div class="lbl">Stations APRS entendues</div><span id="acount" class="dim"></span></div>
+      <div class="row"><button class="btn" id="fit">Tout voir</button><button class="btn" id="couv" title="Couverture : la toile des positions entendues">Couv</button><button class="btn red" id="aclr">Effacer</button></div>
+    </div>
+    <div id="couvinfo" class="couv" hidden></div>
+    <div id="map"></div>
+  </div>
+  <div class="card">
+    <div class="defile"><table><thead><tr><th>Indicatif</th><th>Entendu</th><th>Distance</th><th>Position</th><th>Trames</th><th>Commentaire</th></tr></thead>
+    <tbody id="stations"></tbody></table></div>
+    <div class="empty" id="aempty">Aucune station. Sur la radio : appli APRS, ou Settings &gt; APRS &amp; pager &gt; Watch.</div>
+  </div>
+</section>
+
+<section class="tab" id="t-sstv">
+  <div class="card">
+    <div class="lbl">Image en cours</div>
+    <canvas id="live" width="220" height="176"></canvas>
+    <div class="dim" style="margin-top:10px" id="sstat">En attente d'une image (appli SSTV ouverte sur la radio)</div>
+  </div>
+  <div class="card">
+    <div class="lbl">Images reçues <span id="scount"></span></div>
+    <div class="gal" id="gal"></div>
+    <div class="empty" id="sempty">Aucune image.</div>
+  </div>
+</section>
+</main>
+<div id="menu" hidden></div>
+<div id="zoom"><img id="zimg" alt=""></div>
+<script src="leaflet.js"></script>
+<script src="radio.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
